@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM City 3D — Environnement CRM Interactif</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Floating 3D Labels & Hover Tooltip Layer -->
+  <div id="labels-layer"></div>
+  <div id="plot-tooltip" class="plot-tooltip hidden">＋ Cliquer pour construire ici</div>
+
+  <!-- Top Left: Brand & Global KPIs -->
+  <header class="hud-top-left glass">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+          <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+          <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+          <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>CRM City <span class="badge-3d">3D</span></h1>
+        <p class="subtitle">Quartier d'affaires interactif</p>
+      </div>
+    </div>
+    <div class="kpi-divider"></div>
+    <div class="kpi-strip" id="kpi-strip"></div>
+  </header>
+
+  <!-- Top Right: World Controls -->
+  <div class="hud-top-right">
+    <div class="control-group glass">
+      <button id="btn-cutaway" class="btn-tool" title="Basculer la vue intérieure sur toute la ville">
+        <span class="tool-icon">🔍</span>
+        <span class="tool-label">Intérieur</span>
+      </button>
+      <button id="btn-time" class="btn-tool" title="Changer l'heure et l'éclairage">
+        <span class="tool-icon" id="time-icon">☀️</span>
+        <span class="tool-label" id="time-label">Jour</span>
+      </button>
+      <button id="btn-reset-cam" class="btn-tool" title="Revenir à la vue panoramique">
+        <span class="tool-icon">🎥</span>
+        <span class="tool-label">Panorama</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button id="btn-reset-data" class="btn-icon-only" title="Réinitialiser la ville par défaut">
+        ↺
+      </button>
+    </div>
+    <button id="btn-new-building" class="btn-primary">
+      <span class="plus-ico">＋</span>
+      <span>Construire</span>
+    </button>
+  </div>
+
+  <!-- Bottom Center Floating Dock: Quick Building Navigation -->
+  <nav class="hud-bottom-dock">
+    <div class="dock-bar glass">
+      <div class="building-pills" id="building-pills"></div>
+    </div>
+    <div class="controls-hint">
+      <span>Glisser : pivoter</span>
+      <span class="dot-sep">•</span>
+      <span>Molette : zoomer</span>
+      <span class="dot-sep">•</span>
+      <span>Clic droit : déplacer</span>
+      <span class="dot-sep">•</span>
+      <span>Cliquer un bâtiment ou un terrain libre</span>
+    </div>
+  </nav>
+
+  <!-- Right Slide-over Drawer: Building CRM & Edit -->
+  <aside id="building-drawer" class="drawer glass hidden" aria-hidden="true">
+    <div class="drawer-accent-bar" id="drawer-accent-bar"></div>
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <div class="drawer-meta-row">
+          <span class="drawer-badge" id="drawer-type-badge">Clients</span>
+          <span class="drawer-floors-chip" id="drawer-floors-chip">3 étages</span>
+        </div>
+        <h2 id="drawer-title">Tour Clients</h2>
+        <p id="drawer-desc" class="drawer-desc"></p>
+      </div>
+      <button id="btn-close-drawer" class="btn-close" title="Fermer">✕</button>
+    </div>
+
+    <div class="drawer-quick-actions">
+      <button id="btn-toggle-building-interior" class="btn-action-pill">
+        <span>🏠</span>
+        <span id="btn-interior-text">Voir l'intérieur</span>
+      </button>
+      <button id="btn-focus-building" class="btn-action-pill">
+        <span>🎯</span>
+        <span>Centrer</span>
+      </button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button class="tab-btn active" data-tab="crm">Espace CRM</button>
+      <button class="tab-btn" data-tab="edit">Architecture &amp; Infos</button>
+    </div>
+
+    <!-- Tab 1: CRM Data -->
+    <div id="tab-crm" class="drawer-body">
+      <div id="crm-summary" class="crm-summary-grid"></div>
+      <div id="crm-content"></div>
+    </div>
+
+    <!-- Tab 2: Edit / Delete Building -->
+    <div id="tab-edit" class="drawer-body hidden">
+      <form id="edit-building-form" class="form-stack">
+        <div class="form-group">
+          <label for="edit-name">Nom du bâtiment</label>
+          <input type="text" id="edit-name" required maxlength="40" />
+        </div>
+
+        <div class="form-group">
+          <label>Fonction &amp; Style architectural</label>
+          <div class="type-selector" id="edit-type-selector">
+            <button type="button" class="type-card" data-value="clients">
+              <span class="tc-icon">👥</span>
+              <span class="tc-name">Clients</span>
+              <span class="tc-arch">Tour vitrée courbée</span>
+            </button>
+            <button type="button" class="type-card" data-value="prospection">
+              <span class="tc-icon">🎯</span>
+              <span class="tc-name">Prospection</span>
+              <span class="tc-arch">Hub en terrasses</span>
+            </button>
+            <button type="button" class="type-card" data-value="email">
+              <span class="tc-icon">✉️</span>
+              <span class="tc-name">E-mailing</span>
+              <span class="tc-arch">Pavillon capsule</span>
+            </button>
+            <button type="button" class="type-card" data-value="custom">
+              <span class="tc-icon">🧩</span>
+              <span class="tc-name">Modifiable</span>
+              <span class="tc-arch">Loft &amp; verrière</span>
+            </button>
+          </div>
+          <input type="hidden" id="edit-type" value="clients" />
+        </div>
+
+        <div class="form-group" id="edit-custom-label-group">
+          <label for="edit-custom-label">Nom du module personnalisé</label>
+          <input type="text" id="edit-custom-label" placeholder="Ex : Facturation, Support, Partenaires..." maxlength="30" />
+        </div>
+
+        <div class="form-group">
+          <div class="label-between">
+            <label for="edit-floors">Hauteur du bâtiment</label>
+            <span class="val-badge"><span id="edit-floors-val">2</span> étages</span>
+          </div>
+          <input type="range" id="edit-floors" min="1" max="4" value="2" />
+        </div>
+
+        <div class="form-group">
+          <label>Teinte architecturale</label>
+          <div class="swatch-row" id="edit-swatches"></div>
+          <input type="color" id="edit-color" value="#3b82f6" class="color-native-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="edit-description">Description</label>
+          <textarea id="edit-description" rows="2" maxlength="140"></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary full-width">Enregistrer les modifications</button>
+      </form>
+
+      <div class="danger-zone">
+        <div class="danger-info">
+          <h4>Démolir le bâtiment</h4>
+          <p>Libère son terrain constructible sur la carte.</p>
+        </div>
+        <button id="btn-delete-building" type="button" class="btn-danger full-width">
+          🗑️ Supprimer ce bâtiment
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal: Create New Building -->
+  <div id="create-modal" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal glass">
+      <div class="modal-header">
+        <div>
+          <h2>Nouveau bâtiment CRM</h2>
+          <p class="modal-sub">Choisissez son architecture et son emplacement dans le quartier.</p>
+        </div>
+        <button id="btn-close-modal" class="btn-close">✕</button>
+      </div>
+      <form id="create-building-form" class="form-stack">
+        <div class="form-group">
+          <label for="create-name">Nom du bâtiment</label>
+          <input type="text" id="create-name" placeholder="Ex : Pôle Facturation, Studio VIP..." required maxlength="40" />
+        </div>
+
+        <div class="form-group">
+          <label>Section CRM &amp; Architecture</label>
+          <div class="type-selector" id="create-type-selector">
+            <button type="button" class="type-card" data-value="clients">
+              <span class="tc-icon">👥</span>
+              <span class="tc-name">Clients</span>
+              <span class="tc-arch">Tour vitrée courbée</span>
+            </button>
+            <button type="button" class="type-card" data-value="prospection">
+              <span class="tc-icon">🎯</span>
+              <span class="tc-name">Prospection</span>
+              <span class="tc-arch">Hub en terrasses</span>
+            </button>
+            <button type="button" class="type-card" data-value="email">
+              <span class="tc-icon">✉️</span>
+              <span class="tc-name">E-mailing</span>
+              <span class="tc-arch">Pavillon capsule</span>
+            </button>
+            <button type="button" class="type-card active" data-value="custom">
+              <span class="tc-icon">🧩</span>
+              <span class="tc-name">Modifiable</span>
+              <span class="tc-arch">Loft &amp; verrière</span>
+            </button>
+          </div>
+          <input type="hidden" id="create-type" value="custom" />
+        </div>
+
+        <div class="form-group" id="create-custom-label-group">
+          <label for="create-custom-label">Libellé du module</label>
+          <input type="text" id="create-custom-label" placeholder="Ex : Support, Analytics, Facturation..." maxlength="30" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <div class="label-between">
+              <label for="create-floors">Étages</label>
+              <span class="val-badge" id="create-floors-val">2</span>
+            </div>
+            <input type="range" id="create-floors" min="1" max="4" value="2" />
+          </div>
+          <div class="form-group">
+            <label for="create-plot">Terrain</label>
+            <select id="create-plot"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Teinte architecturale</label>
+          <div class="swatch-row" id="create-swatches"></div>
+          <input type="color" id="create-color" value="#8b5cf6" class="color-native-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="create-description">Description</label>
+          <textarea id="create-description" rows="2" placeholder="Rôle de ce bâtiment dans votre CRM..." maxlength="140"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-modal" class="btn-secondary">Annuler</button>
+          <button type="submit" class="btn-primary">🏗️ Construire</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
