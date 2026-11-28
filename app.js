@@ -1,27 +1,27 @@
 import {
-  CITY_PLOTS,
-  CRM_TYPES,
+  RESTAURANT_AREAS,
+  ZONE_TYPES,
   generateId,
-  getTypeMeta,
-  loadBuildings,
-  resetBuildings,
-  saveBuildings,
+  getZoneMeta,
+  loadZones,
+  resetZones,
+  saveZones,
 } from './data.js';
-import { City3D } from './city3d.js';
+import { Restaurant3D } from './restaurant3d.js';
 
-const ARCH_SWATCHES = [
-  '#3b82f6', // Bleu saphir
-  '#0ea5e9', // Bleu ciel
-  '#10b981', // Émeraude
-  '#14b8a6', // Turquoise
-  '#f59e0b', // Ambre
-  '#f97316', // Terracotta
-  '#8b5cf6', // Violet
-  '#ec4899', // Rose corail
-  '#64748b', // Ardoise
+const SWATCHES = [
+  '#d97706', // Ambre chaleureux
+  '#ef4444', // Rouge cuisine
+  '#ec4899', // Rose pâtisserie
+  '#8b5cf6', // Violet bar
+  '#3b82f6', // Bleu froid
+  '#06b6d4', // Cyan plonge
+  '#10b981', // Vert terrasse
+  '#7c3aed', // Pourpre réserve
+  '#64748b', // Ardoise parking
 ];
 
-let buildings = loadBuildings();
+let zones = loadZones();
 let selectedId = null;
 let deleteArmed = false;
 let deleteArmTimer = null;
@@ -31,74 +31,67 @@ const canvasContainer = document.getElementById('canvas-container');
 const labelsLayer = document.getElementById('labels-layer');
 const plotTooltip = document.getElementById('plot-tooltip');
 const kpiStrip = document.getElementById('kpi-strip');
-const buildingPills = document.getElementById('building-pills');
+const zonePills = document.getElementById('zone-pills');
 
-const btnCutaway = document.getElementById('btn-cutaway');
+const btnRoof = document.getElementById('btn-roof');
+const roofIcon = document.getElementById('roof-icon');
+const roofLabel = document.getElementById('roof-label');
 const btnTime = document.getElementById('btn-time');
 const timeIcon = document.getElementById('time-icon');
 const timeLabel = document.getElementById('time-label');
 const btnResetCam = document.getElementById('btn-reset-cam');
 const btnResetData = document.getElementById('btn-reset-data');
-const btnNewBuilding = document.getElementById('btn-new-building');
+const btnNewZone = document.getElementById('btn-new-zone');
 
 // Drawer Elements
-const drawer = document.getElementById('building-drawer');
+const drawer = document.getElementById('zone-drawer');
 const drawerAccentBar = document.getElementById('drawer-accent-bar');
 const btnCloseDrawer = document.getElementById('btn-close-drawer');
 const drawerTypeBadge = document.getElementById('drawer-type-badge');
-const drawerFloorsChip = document.getElementById('drawer-floors-chip');
+const drawerLocationChip = document.getElementById('drawer-location-chip');
 const drawerTitle = document.getElementById('drawer-title');
 const drawerDesc = document.getElementById('drawer-desc');
-const btnToggleBuildingInterior = document.getElementById('btn-toggle-building-interior');
-const btnInteriorText = document.getElementById('btn-interior-text');
-const btnFocusBuilding = document.getElementById('btn-focus-building');
+const btnFocusZone = document.getElementById('btn-focus-zone');
 const tabBtns = document.querySelectorAll('.tab-btn');
-const tabCrm = document.getElementById('tab-crm');
+const tabManage = document.getElementById('tab-manage');
 const tabEdit = document.getElementById('tab-edit');
-const crmSummary = document.getElementById('crm-summary');
-const crmContent = document.getElementById('crm-content');
+const zoneContent = document.getElementById('zone-content');
 
 // Edit Form Elements
-const editForm = document.getElementById('edit-building-form');
+const editForm = document.getElementById('edit-zone-form');
 const editName = document.getElementById('edit-name');
 const editType = document.getElementById('edit-type');
-const editTypeSelector = document.getElementById('edit-type-selector');
-const editFloors = document.getElementById('edit-floors');
-const editFloorsVal = document.getElementById('edit-floors-val');
-const editColor = document.getElementById('edit-color');
-const editSwatches = document.getElementById('edit-swatches');
 const editCustomLabelGroup = document.getElementById('edit-custom-label-group');
 const editCustomLabel = document.getElementById('edit-custom-label');
+const editColor = document.getElementById('edit-color');
+const editSwatches = document.getElementById('edit-swatches');
 const editDescription = document.getElementById('edit-description');
-const btnDeleteBuilding = document.getElementById('btn-delete-building');
+const btnDeleteZone = document.getElementById('btn-delete-zone');
 
 // Create Modal Elements
 const createModal = document.getElementById('create-modal');
 const btnCloseModal = document.getElementById('btn-close-modal');
 const btnCancelModal = document.getElementById('btn-cancel-modal');
-const createForm = document.getElementById('create-building-form');
+const createForm = document.getElementById('create-zone-form');
 const createName = document.getElementById('create-name');
 const createType = document.getElementById('create-type');
-const createTypeSelector = document.getElementById('create-type-selector');
+const createArea = document.getElementById('create-area');
 const createCustomLabelGroup = document.getElementById('create-custom-label-group');
 const createCustomLabel = document.getElementById('create-custom-label');
-const createFloors = document.getElementById('create-floors');
-const createFloorsVal = document.getElementById('create-floors-val');
 const createColor = document.getElementById('create-color');
 const createSwatches = document.getElementById('create-swatches');
-const createPlot = document.getElementById('create-plot');
 const createDescription = document.getElementById('create-description');
 
 const toastContainer = document.getElementById('toast-container');
 
-// Initialize 3D City
-const city = new City3D(canvasContainer, labelsLayer, {
-  onBuildingClick: (id) => selectBuilding(id, true),
-  onEmptyPlotClick: (plotId) => openCreateModal(plotId),
-  onEmptyPlotHover: (plotId, cx, cy) => {
-    if (plotId) {
-      const plot = CITY_PLOTS.find((p) => p.id === plotId);
-      plotTooltip.textContent = `＋ Construire — ${plot ? plot.label : 'Terrain libre'}`;
+// Initialize 3D Restaurant
+const resto = new Restaurant3D(canvasContainer, labelsLayer, {
+  onZoneClick: (id) => selectZone(id, true),
+  onEmptyAreaClick: (areaId) => openCreateModal(areaId),
+  onEmptyAreaHover: (areaId, cx, cy) => {
+    if (areaId) {
+      const area = RESTAURANT_AREAS.find((a) => a.id === areaId);
+      plotTooltip.textContent = `＋ Aménager — ${area ? area.label : 'Espace libre'}`;
       plotTooltip.style.left = `${cx}px`;
       plotTooltip.style.top = `${cy}px`;
       plotTooltip.classList.remove('hidden');
@@ -129,22 +122,22 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function getBuilding(id) {
-  return buildings.find((b) => b.id === id) || null;
+function getZone(id) {
+  return zones.find((z) => z.id === id) || null;
 }
 
-function getFreePlots() {
-  const used = new Set(buildings.map((b) => b.plotId));
-  return CITY_PLOTS.filter((p) => !used.has(p.id));
+function getFreeAreas() {
+  const used = new Set(zones.map((z) => z.areaId));
+  return RESTAURANT_AREAS.filter((a) => !used.has(a.id));
 }
 
 // =========================================================================
-// SWATCHES & VISUAL TYPE SELECTOR HELPERS
+// COLOR SWATCHES
 // =========================================================================
 
 function initSwatches(container, colorInput) {
   container.innerHTML = '';
-  for (const hex of ARCH_SWATCHES) {
+  for (const hex of SWATCHES) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'swatch-btn';
@@ -166,479 +159,202 @@ function syncSwatches(container, activeHex) {
   });
 }
 
-function bindTypeSelector(container, hiddenInput, onChange) {
-  container.querySelectorAll('.type-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      const val = card.dataset.value;
-      hiddenInput.value = val;
-      syncTypeSelector(container, val);
-      onChange(val);
-    });
-  });
-}
-
-function syncTypeSelector(container, value) {
-  container.querySelectorAll('.type-card').forEach((card) => {
-    card.classList.toggle('active', card.dataset.value === value);
-  });
-}
-
 initSwatches(createSwatches, createColor);
 initSwatches(editSwatches, editColor);
-
-bindTypeSelector(createTypeSelector, createType, (val) => {
-  const defColor = (CRM_TYPES[val] || CRM_TYPES.custom).defaultColor;
-  createColor.value = defColor;
-  syncSwatches(createSwatches, defColor);
-  createCustomLabelGroup.style.display = val === 'custom' ? 'flex' : 'none';
-});
-
-bindTypeSelector(editTypeSelector, editType, (val) => {
-  editCustomLabelGroup.style.display = val === 'custom' ? 'flex' : 'none';
-});
 
 // =========================================================================
 // RENDER HUD & SYNC 3D
 // =========================================================================
 
 function refreshAll(rebuild3D = true) {
-  saveBuildings(buildings);
+  saveZones(zones);
   if (rebuild3D) {
-    city.syncBuildings(buildings);
+    resto.syncZones(zones);
   }
   renderKpis();
-  renderBuildingPills();
+  renderZonePills();
   if (selectedId) {
-    const b = getBuilding(selectedId);
-    if (b) {
-      renderDrawer(b);
-    } else {
-      closeDrawer();
-    }
+    const z = getZone(selectedId);
+    if (z) renderDrawer(z);
+    else closeDrawer();
   }
 }
 
 function renderKpis() {
-  const totalClients = buildings
-    .filter((b) => b.type === 'clients')
-    .reduce((acc, b) => acc + b.items.length, 0);
-  const totalProspects = buildings
-    .filter((b) => b.type === 'prospection')
-    .reduce((acc, b) => acc + b.items.length, 0);
-  const totalMails = buildings
-    .filter((b) => b.type === 'email')
-    .reduce((acc, b) => acc + b.items.length, 0);
+  const indoorCount = zones.filter((z) => {
+    const a = RESTAURANT_AREAS.find((ar) => ar.id === z.areaId);
+    return a && a.indoor;
+  }).length;
+  const outdoorCount = zones.length - indoorCount;
+  const totalItems = zones.reduce((acc, z) => acc + z.items.length, 0);
 
   kpiStrip.innerHTML = `
-    <div class="kpi-item"><strong>${buildings.length}/${CITY_PLOTS.length}</strong><span>Bâtiments</span></div>
-    <div class="kpi-item"><strong>${totalClients}</strong><span>Clients</span></div>
-    <div class="kpi-item"><strong>${totalProspects}</strong><span>Prospects</span></div>
-    <div class="kpi-item"><strong>${totalMails}</strong><span>Campagnes</span></div>
+    <div class="kpi-item"><strong>${zones.length}</strong><span>Espaces</span></div>
+    <div class="kpi-item"><strong>${indoorCount}</strong><span>Intérieur</span></div>
+    <div class="kpi-item"><strong>${outdoorCount}</strong><span>Extérieur</span></div>
+    <div class="kpi-item"><strong>${totalItems}</strong><span>Fiches</span></div>
   `;
 }
 
-function renderBuildingPills() {
-  buildingPills.innerHTML = '';
-  if (buildings.length === 0) {
-    buildingPills.innerHTML = '<span style="font-size:12px;color:#94a3b8;padding:6px 12px;">Aucun bâtiment — cliquez sur Construire</span>';
-    return;
-  }
-  for (const b of buildings) {
-    const meta = getTypeMeta(b);
+function renderZonePills() {
+  zonePills.innerHTML = '';
+  for (const z of zones) {
+    const meta = getZoneMeta(z);
     const btn = document.createElement('button');
-    btn.className = 'pill-btn' + (b.id === selectedId ? ' active' : '');
+    btn.className = 'pill-btn' + (z.id === selectedId ? ' active' : '');
     btn.innerHTML = `
-      <span class="pill-dot" style="background:${b.color}"></span>
-      <span>${meta.icon} ${escapeHtml(b.name)}</span>
+      <span class="pill-dot" style="background:${z.color}"></span>
+      <span>${meta.icon} ${escapeHtml(z.name)}</span>
     `;
-    btn.addEventListener('click', () => selectBuilding(b.id, true));
-    buildingPills.appendChild(btn);
+    btn.addEventListener('click', () => selectZone(z.id, true));
+    zonePills.appendChild(btn);
   }
 }
 
 // =========================================================================
-// DRAWER & CRM MODULES
+// DRAWER & ZONE CONTENT CRUD
 // =========================================================================
 
 function resetDeleteArm() {
   deleteArmed = false;
   clearTimeout(deleteArmTimer);
-  btnDeleteBuilding.classList.remove('confirming');
-  btnDeleteBuilding.textContent = '🗑️ Supprimer ce bâtiment';
+  btnDeleteZone.classList.remove('confirming');
+  btnDeleteZone.textContent = '🗑️ Supprimer cet espace';
 }
 
-function selectBuilding(id, shouldFocus = false) {
-  const b = getBuilding(id);
-  if (!b) return;
+function selectZone(id, shouldFocus = false) {
+  const z = getZone(id);
+  if (!z) return;
   selectedId = id;
   resetDeleteArm();
-  city.setSelectedBuilding(id);
-  if (shouldFocus) city.focusBuilding(id);
+  resto.setSelectedZone(id);
+  if (shouldFocus) resto.focusZone(id);
 
   drawer.classList.remove('hidden');
   drawer.setAttribute('aria-hidden', 'false');
-  renderDrawer(b);
-  renderBuildingPills();
+  renderDrawer(z);
+  renderZonePills();
 }
 
 function closeDrawer() {
   selectedId = null;
   resetDeleteArm();
-  city.setSelectedBuilding(null);
+  resto.setSelectedZone(null);
   drawer.classList.add('hidden');
   drawer.setAttribute('aria-hidden', 'true');
-  renderBuildingPills();
+  renderZonePills();
 }
 
-function renderDrawer(b) {
-  const meta = getTypeMeta(b);
-  drawerAccentBar.style.background = b.color;
+function renderDrawer(z) {
+  const meta = getZoneMeta(z);
+  const area = RESTAURANT_AREAS.find((a) => a.id === z.areaId);
+
+  drawerAccentBar.style.background = z.color;
   drawerTypeBadge.textContent = `${meta.icon} ${meta.label}`;
-  drawerTypeBadge.style.background = `${b.color}38`;
-  drawerFloorsChip.textContent = `${b.floors} étage${b.floors > 1 ? 's' : ''}`;
-  drawerTitle.textContent = b.name;
-  drawerDesc.textContent = b.description || 'Aucune description renseignée.';
+  drawerTypeBadge.style.background = `${z.color}38`;
+  drawerLocationChip.textContent = area && area.indoor ? 'Intérieur' : 'Extérieur';
+  drawerTitle.textContent = z.name;
+  drawerDesc.textContent = z.description || 'Aucune description renseignée.';
 
-  const isOpen = city.isBuildingInteriorOpen(b.id);
-  btnToggleBuildingInterior.classList.toggle('active', isOpen);
-  btnInteriorText.textContent = isOpen ? 'Refermer le toit' : "Voir l'intérieur";
+  // Edit tab fields
+  editName.value = z.name;
+  editType.value = z.type;
+  editCustomLabel.value = z.customLabel || '';
+  editCustomLabelGroup.style.display = z.type === 'custom' ? 'flex' : 'none';
+  editColor.value = z.color;
+  syncSwatches(editSwatches, z.color);
+  editDescription.value = z.description || '';
 
-  // Populate Edit Tab
-  editName.value = b.name;
-  editType.value = b.type;
-  syncTypeSelector(editTypeSelector, b.type);
-  editFloors.value = b.floors;
-  editFloorsVal.textContent = b.floors;
-  editColor.value = b.color;
-  syncSwatches(editSwatches, b.color);
-  editCustomLabel.value = b.customLabel || '';
-  editCustomLabelGroup.style.display = b.type === 'custom' ? 'flex' : 'none';
-  editDescription.value = b.description || '';
-
-  // Populate CRM Summary & Content
-  renderCrmSummary(b);
-  renderCrmContent(b);
-}
-
-function renderCrmSummary(b) {
-  if (b.type === 'clients') {
-    const totalVal = b.items.reduce((s, c) => s + (Number(c.value) || 0), 0);
-    const vipCount = b.items.filter((c) => c.status === 'VIP').length;
-    crmSummary.innerHTML = `
-      <div class="summary-card"><div class="s-label">Portefeuille</div><div class="s-val">${totalVal.toLocaleString('fr-FR')} €</div></div>
-      <div class="summary-card"><div class="s-label">Comptes VIP</div><div class="s-val">${vipCount} / ${b.items.length}</div></div>
-    `;
-  } else if (b.type === 'prospection') {
-    const pipelineVal = b.items.reduce((s, p) => s + (Number(p.amount) || 0), 0);
-    const won = b.items.filter((p) => p.stage === 'Gagné').length;
-    crmSummary.innerHTML = `
-      <div class="summary-card"><div class="s-label">Pipeline potentiel</div><div class="s-val">${pipelineVal.toLocaleString('fr-FR')} €</div></div>
-      <div class="summary-card"><div class="s-label">Deals gagnés</div><div class="s-val">${won} / ${b.items.length}</div></div>
-    `;
-  } else if (b.type === 'email') {
-    const sent = b.items.filter((e) => e.status === 'Envoyé').length;
-    crmSummary.innerHTML = `
-      <div class="summary-card"><div class="s-label">Campagnes envoyées</div><div class="s-val">${sent} / ${b.items.length}</div></div>
-      <div class="summary-card"><div class="s-label">Statut serveur</div><div class="s-val" style="color:#34d399;">Actif</div></div>
-    `;
-  } else {
-    crmSummary.innerHTML = `
-      <div class="summary-card"><div class="s-label">Éléments suivis</div><div class="s-val">${b.items.length}</div></div>
-      <div class="summary-card"><div class="s-label">Type de module</div><div class="s-val" style="font-size:13px;">Personnalisable</div></div>
-    `;
-  }
-}
-
-function renderCrmContent(b) {
-  if (b.type === 'clients') {
-    renderClientsCrm(b);
-  } else if (b.type === 'prospection') {
-    renderProspectionCrm(b);
-  } else if (b.type === 'email') {
-    renderEmailCrm(b);
-  } else {
-    renderCustomCrm(b);
-  }
-}
-
-function renderClientsCrm(b) {
+  // Manage tab list
   const listHtml =
-    b.items.length === 0
-      ? '<div class="empty-state">Aucun client dans ce bâtiment.</div>'
-      : b.items
+    z.items.length === 0
+      ? '<div class="empty-state">Aucun élément renseigné pour cet espace.</div>'
+      : z.items
           .map(
-            (c) => `
+            (item) => `
           <div class="crm-card">
             <div class="crm-card-main">
-              <div class="crm-card-title">${escapeHtml(c.name)}</div>
+              <div class="crm-card-title">${escapeHtml(item.title)}</div>
               <div class="crm-card-meta">
-                <span>${escapeHtml(c.company || 'Indépendant')}</span>
-                <span class="tag ${c.status === 'VIP' ? 'purple' : 'green'}">${escapeHtml(c.status || 'Actif')}</span>
-                ${c.value ? `<span>${Number(c.value).toLocaleString('fr-FR')} €</span>` : ''}
+                ${item.tag ? `<span class="tag">${escapeHtml(item.tag)}</span>` : ''}
+                ${item.status ? `<span class="tag green">${escapeHtml(item.status)}</span>` : ''}
+                ${item.note ? `<span>${escapeHtml(item.note)}</span>` : ''}
               </div>
             </div>
             <div class="crm-card-actions">
-              <button class="icon-btn-xs" data-action="toggle-vip" data-item-id="${c.id}" title="Basculer VIP">★</button>
-              <button class="icon-btn-xs delete" data-action="delete-item" data-item-id="${c.id}" title="Supprimer">✕</button>
+              <button class="icon-btn-xs delete" data-action="delete-item" data-item-id="${item.id}" title="Supprimer">✕</button>
             </div>
           </div>`
           )
           .join('');
 
-  crmContent.innerHTML = `
+  zoneContent.innerHTML = `
     <div class="crm-section-header">
-      <h3>Clients enregistrés</h3>
+      <h3>Éléments &amp; Suivi (${z.items.length})</h3>
     </div>
     <div class="crm-list">${listHtml}</div>
-    <form id="crm-add-form" class="crm-add-box form-stack">
-      <h4>＋ Ajouter un client</h4>
-      <input type="text" name="name" placeholder="Nom du contact" required />
+    <form id="zone-add-form" class="crm-add-box form-stack">
+      <h4>＋ Ajouter une fiche dans « ${escapeHtml(z.name)} »</h4>
+      <input type="text" name="title" placeholder="Titre (ex : Table 4, Contrôle T°, Stock vins...)" required />
       <div class="form-row">
-        <input type="text" name="company" placeholder="Entreprise" />
-        <input type="number" name="value" placeholder="Valeur (€)" min="0" />
+        <input type="text" name="tag" placeholder="Repère (ex : 4 pers., 2°C)" />
+        <input type="text" name="status" placeholder="Statut (ex : OK, Prêt)" />
       </div>
-      <select name="status">
-        <option value="Actif">Statut : Actif</option>
-        <option value="VIP">Statut : VIP</option>
-        <option value="En pause">Statut : En pause</option>
-      </select>
-      <button type="submit" class="btn-primary btn-sm full-width">Ajouter le client</button>
-    </form>
-  `;
-
-  crmContent.querySelectorAll('[data-action="toggle-vip"]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const item = b.items.find((i) => i.id === btn.dataset.itemId);
-      if (!item) return;
-      item.status = item.status === 'VIP' ? 'Actif' : 'VIP';
-      refreshAll(false);
-    });
-  });
-
-  bindCommonItemHandlers(b, (fd) => ({
-    id: generateId('c'),
-    name: fd.get('name').trim(),
-    company: fd.get('company').trim(),
-    value: Number(fd.get('value')) || 0,
-    status: fd.get('status'),
-  }));
-}
-
-function renderProspectionCrm(b) {
-  const stages = ['Nouveau', 'Qualifié', 'Proposition', 'Gagné'];
-  const listHtml =
-    b.items.length === 0
-      ? '<div class="empty-state">Aucun prospect dans ce pipeline.</div>'
-      : b.items
-          .map(
-            (p) => `
-          <div class="crm-card">
-            <div class="crm-card-main">
-              <div class="crm-card-title">${escapeHtml(p.name)}</div>
-              <div class="crm-card-meta">
-                <span>${escapeHtml(p.company || '')}</span>
-                <span class="tag ${p.stage === 'Gagné' ? 'green' : 'amber'}">${escapeHtml(p.stage)}</span>
-                ${p.amount ? `<span>${Number(p.amount).toLocaleString('fr-FR')} €</span>` : ''}
-              </div>
-            </div>
-            <div class="crm-card-actions">
-              <button class="icon-btn-xs" data-action="next-stage" data-item-id="${p.id}" title="Étape suivante">➜</button>
-              <button class="icon-btn-xs delete" data-action="delete-item" data-item-id="${p.id}" title="Supprimer">✕</button>
-            </div>
-          </div>`
-          )
-          .join('');
-
-  crmContent.innerHTML = `
-    <div class="crm-section-header">
-      <h3>Opportunités en cours</h3>
-    </div>
-    <div class="crm-list">${listHtml}</div>
-    <form id="crm-add-form" class="crm-add-box form-stack">
-      <h4>＋ Nouveau prospect</h4>
-      <input type="text" name="name" placeholder="Nom du prospect" required />
-      <div class="form-row">
-        <input type="text" name="company" placeholder="Société" />
-        <input type="number" name="amount" placeholder="Potentiel (€)" min="0" />
-      </div>
-      <select name="stage">
-        ${stages.map((s) => `<option value="${s}">Étape : ${s}</option>`).join('')}
-      </select>
-      <button type="submit" class="btn-primary btn-sm full-width">Ajouter au pipeline</button>
-    </form>
-  `;
-
-  crmContent.querySelectorAll('[data-action="next-stage"]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const item = b.items.find((i) => i.id === btn.dataset.itemId);
-      if (!item) return;
-      const idx = stages.indexOf(item.stage);
-      item.stage = stages[(idx + 1) % stages.length];
-      showToast(`Prospect passé à l'étape "${item.stage}"`);
-      refreshAll(false);
-    });
-  });
-
-  bindCommonItemHandlers(b, (fd) => ({
-    id: generateId('p'),
-    name: fd.get('name').trim(),
-    company: fd.get('company').trim(),
-    amount: Number(fd.get('amount')) || 0,
-    stage: fd.get('stage'),
-  }));
-}
-
-function renderEmailCrm(b) {
-  const listHtml =
-    b.items.length === 0
-      ? '<div class="empty-state">Aucune campagne e-mail configurée.</div>'
-      : b.items
-          .map(
-            (e) => `
-          <div class="crm-card">
-            <div class="crm-card-main">
-              <div class="crm-card-title">${escapeHtml(e.subject)}</div>
-              <div class="crm-card-meta">
-                <span>${escapeHtml(e.audience || 'Tous les contacts')}</span>
-                <span class="tag ${e.status === 'Envoyé' ? 'green' : ''}">${escapeHtml(e.status)}</span>
-                ${e.openRate && e.openRate !== '—' ? `<span>Ouv. ${escapeHtml(e.openRate)}</span>` : ''}
-              </div>
-            </div>
-            <div class="crm-card-actions">
-              <button class="icon-btn-xs" data-action="send-mail" data-item-id="${e.id}" title="Envoyer la campagne">🚀</button>
-              <button class="icon-btn-xs delete" data-action="delete-item" data-item-id="${e.id}" title="Supprimer">✕</button>
-            </div>
-          </div>`
-          )
-          .join('');
-
-  crmContent.innerHTML = `
-    <div class="crm-section-header">
-      <h3>Campagnes E-mail</h3>
-    </div>
-    <div class="crm-list">${listHtml}</div>
-    <form id="crm-add-form" class="crm-add-box form-stack">
-      <h4>＋ Préparer un envoi de mail</h4>
-      <input type="text" name="subject" placeholder="Objet de l'e-mail" required />
-      <input type="text" name="audience" placeholder="Segment / destinataires (ex : Clients VIP)" />
-      <button type="submit" class="btn-primary btn-sm full-width">Créer la campagne</button>
-    </form>
-  `;
-
-  crmContent.querySelectorAll('[data-action="send-mail"]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const item = b.items.find((i) => i.id === btn.dataset.itemId);
-      if (!item) return;
-      item.status = 'Envoyé';
-      item.openRate = `${52 + Math.floor(Math.random() * 28)}%`;
-      city.triggerMailBurst(b.id);
-      showToast(`✉️ Campagne "${item.subject}" envoyée !`);
-      refreshAll(false);
-    });
-  });
-
-  bindCommonItemHandlers(b, (fd) => ({
-    id: generateId('e'),
-    subject: fd.get('subject').trim(),
-    audience: fd.get('audience').trim() || 'Base contacts',
-    status: 'Brouillon',
-    openRate: '—',
-  }));
-}
-
-function renderCustomCrm(b) {
-  const meta = getTypeMeta(b);
-  const listHtml =
-    b.items.length === 0
-      ? '<div class="empty-state">Aucun élément dans ce module personnalisable.</div>'
-      : b.items
-          .map(
-            (m) => `
-          <div class="crm-card">
-            <div class="crm-card-main">
-              <div class="crm-card-title">${escapeHtml(m.title)}</div>
-              <div class="crm-card-meta">
-                ${m.tag ? `<span class="tag purple">${escapeHtml(m.tag)}</span>` : ''}
-                <span>${escapeHtml(m.note || '')}</span>
-              </div>
-            </div>
-            <div class="crm-card-actions">
-              <button class="icon-btn-xs delete" data-action="delete-item" data-item-id="${m.id}" title="Supprimer">✕</button>
-            </div>
-          </div>`
-          )
-          .join('');
-
-  crmContent.innerHTML = `
-    <div class="crm-section-header">
-      <h3>${escapeHtml(meta.label)}</h3>
-    </div>
-    <div class="crm-list">${listHtml}</div>
-    <form id="crm-add-form" class="crm-add-box form-stack">
-      <h4>＋ Ajouter un élément</h4>
-      <input type="text" name="title" placeholder="Titre de l'élément" required />
-      <input type="text" name="tag" placeholder="Étiquette (ex : Prioritaire, Facturé...)" />
       <input type="text" name="note" placeholder="Note ou détail" />
       <button type="submit" class="btn-primary btn-sm full-width">Ajouter</button>
     </form>
   `;
 
-  bindCommonItemHandlers(b, (fd) => ({
-    id: generateId('m'),
-    title: fd.get('title').trim(),
-    tag: fd.get('tag').trim() || 'Personnalisé',
-    note: fd.get('note').trim(),
-  }));
-}
-
-function bindCommonItemHandlers(b, buildItem) {
-  crmContent.querySelectorAll('[data-action="delete-item"]').forEach((btn) => {
+  zoneContent.querySelectorAll('[data-action="delete-item"]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      b.items = b.items.filter((i) => i.id !== btn.dataset.itemId);
+      z.items = z.items.filter((i) => i.id !== btn.dataset.itemId);
       refreshAll(true);
-      showToast('Élément supprimé');
+      showToast('Fiche supprimée');
     });
   });
 
-  const form = crmContent.querySelector('#crm-add-form');
-  if (form) {
-    form.addEventListener('submit', (e) => {
+  const addForm = zoneContent.querySelector('#zone-add-form');
+  if (addForm) {
+    addForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const fd = new FormData(form);
-      b.items.unshift(buildItem(fd));
+      const fd = new FormData(addForm);
+      z.items.unshift({
+        id: generateId('i'),
+        title: fd.get('title').trim(),
+        tag: fd.get('tag').trim(),
+        status: fd.get('status').trim() || 'Actif',
+        note: fd.get('note').trim(),
+      });
       refreshAll(true);
-      showToast('Nouvel élément ajouté');
+      showToast('Fiche ajoutée');
     });
   }
 }
 
 // =========================================================================
-// CREATE / EDIT / DELETE BUILDINGS
+// CREATE / EDIT / DELETE ZONES
 // =========================================================================
 
-function openCreateModal(preselectedPlotId = null) {
-  const freePlots = getFreePlots();
-  if (freePlots.length === 0) {
-    showToast('Tous les terrains sont occupés. Supprimez un bâtiment pour libérer une parcelle.');
+function openCreateModal(preselectedAreaId = null) {
+  const freeAreas = getFreeAreas();
+  if (freeAreas.length === 0) {
+    showToast('Tous les emplacements sont utilisés. Supprimez un espace pour en ajouter un autre.');
     return;
   }
 
   plotTooltip.classList.add('hidden');
-  createPlot.innerHTML = freePlots
-    .map((p) => `<option value="${p.id}">${p.label}</option>`)
+  createArea.innerHTML = freeAreas
+    .map((a) => `<option value="${a.id}">${a.label}</option>`)
     .join('');
 
   createForm.reset();
   createType.value = 'custom';
-  syncTypeSelector(createTypeSelector, 'custom');
-  createColor.value = CRM_TYPES.custom.defaultColor;
-  syncSwatches(createSwatches, CRM_TYPES.custom.defaultColor);
-  createFloors.value = 2;
-  createFloorsVal.textContent = '2';
+  createColor.value = ZONE_TYPES.custom.defaultColor;
+  syncSwatches(createSwatches, ZONE_TYPES.custom.defaultColor);
   createCustomLabelGroup.style.display = 'flex';
 
-  if (preselectedPlotId && freePlots.some((p) => p.id === preselectedPlotId)) {
-    createPlot.value = preselectedPlotId;
+  if (preselectedAreaId && freeAreas.some((a) => a.id === preselectedAreaId)) {
+    createArea.value = preselectedAreaId;
   }
 
   createModal.classList.remove('hidden');
@@ -651,112 +367,103 @@ function closeCreateModal() {
   createModal.setAttribute('aria-hidden', 'true');
 }
 
-createFloors.addEventListener('input', () => {
-  createFloorsVal.textContent = createFloors.value;
+createType.addEventListener('change', () => {
+  const t = createType.value;
+  const col = (ZONE_TYPES[t] || ZONE_TYPES.custom).defaultColor;
+  createColor.value = col;
+  syncSwatches(createSwatches, col);
+  createCustomLabelGroup.style.display = t === 'custom' ? 'flex' : 'none';
 });
 
 createForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const newBuilding = {
-    id: generateId('b'),
+  const newZone = {
+    id: generateId('z'),
     name: createName.value.trim(),
     type: createType.value,
     customLabel: createCustomLabel.value.trim(),
     color: createColor.value,
-    floors: Number(createFloors.value) || 2,
-    plotId: createPlot.value,
+    areaId: createArea.value,
     description: createDescription.value.trim(),
     items: [],
   };
 
-  buildings.push(newBuilding);
+  zones.push(newZone);
   closeCreateModal();
   refreshAll(true);
-  selectBuilding(newBuilding.id, true);
-  showToast(`🏗️ "${newBuilding.name}" construit dans le quartier !`);
+  selectZone(newZone.id, true);
+  showToast(`✨ Espace "${newZone.name}" ajouté !`);
 });
 
-editFloors.addEventListener('input', () => {
-  editFloorsVal.textContent = editFloors.value;
+editType.addEventListener('change', () => {
+  editCustomLabelGroup.style.display = editType.value === 'custom' ? 'flex' : 'none';
 });
 
 editForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const b = getBuilding(selectedId);
-  if (!b) return;
+  const z = getZone(selectedId);
+  if (!z) return;
 
-  const typeChanged = b.type !== editType.value;
-  b.name = editName.value.trim();
-  b.type = editType.value;
-  b.customLabel = editCustomLabel.value.trim();
-  b.floors = Number(editFloors.value) || 2;
-  b.color = editColor.value;
-  b.description = editDescription.value.trim();
-
-  if (typeChanged) {
-    b.items = [];
-  }
+  z.name = editName.value.trim();
+  z.type = editType.value;
+  z.customLabel = editCustomLabel.value.trim();
+  z.color = editColor.value;
+  z.description = editDescription.value.trim();
 
   refreshAll(true);
-  showToast(`✅ "${b.name}" mis à jour`);
+  showToast(`✅ "${z.name}" mis à jour`);
 });
 
-// Two-click safe delete (no jarring browser confirm dialog)
-btnDeleteBuilding.addEventListener('click', () => {
-  const b = getBuilding(selectedId);
-  if (!b) return;
+btnDeleteZone.addEventListener('click', () => {
+  const z = getZone(selectedId);
+  if (!z) return;
 
   if (!deleteArmed) {
     deleteArmed = true;
-    btnDeleteBuilding.classList.add('confirming');
-    btnDeleteBuilding.textContent = '⚠️ Cliquer à nouveau pour confirmer';
+    btnDeleteZone.classList.add('confirming');
+    btnDeleteZone.textContent = '⚠️ Cliquer à nouveau pour confirmer';
     deleteArmTimer = setTimeout(resetDeleteArm, 4000);
     return;
   }
 
   resetDeleteArm();
-  buildings = buildings.filter((item) => item.id !== b.id);
+  zones = zones.filter((item) => item.id !== z.id);
   closeDrawer();
   refreshAll(true);
-  city.resetCamera();
-  showToast(`🗑️ "${b.name}" démoli — terrain libéré`);
+  resto.resetCamera();
+  showToast(`🗑️ "${z.name}" supprimé`);
 });
 
 // =========================================================================
 // GLOBAL HUD EVENTS
 // =========================================================================
 
-btnCutaway.addEventListener('click', () => {
-  const next = !city.globalCutaway;
-  city.setGlobalCutaway(next);
-  btnCutaway.classList.toggle('active', next);
-  if (selectedId) {
-    const b = getBuilding(selectedId);
-    if (b) renderDrawer(b);
-  }
-  showToast(next ? '🔍 Vue intérieure activée sur toute la ville' : '🏢 Façades et toits refermés');
+btnRoof.addEventListener('click', () => {
+  const next = !resto.roofOpen;
+  resto.setRoofOpen(next);
+  btnRoof.classList.toggle('active', next);
+  roofIcon.textContent = next ? '🏠' : '🏛️';
+  roofLabel.textContent = next ? 'Intérieur ouvert' : 'Toit fermé';
 });
 
 btnTime.addEventListener('click', () => {
-  const cfg = city.cycleTimeMode();
+  const cfg = resto.cycleTimeMode();
   timeIcon.textContent = cfg.icon;
   timeLabel.textContent = cfg.name;
 });
 
-btnResetCam.addEventListener('click', () => {
-  city.resetCamera();
-});
+btnResetCam.addEventListener('click', () => resto.resetCamera());
 
 btnResetData.addEventListener('click', () => {
-  if (!confirm('Réinitialiser la ville et restaurer les 4 bâtiments CRM par défaut ?')) return;
-  buildings = resetBuildings();
+  if (!confirm('Réinitialiser le restaurant avec tous les espaces par défaut ?')) return;
+  zones = resetZones();
   closeDrawer();
   refreshAll(true);
-  city.resetCamera();
-  showToast('↺ Quartier réinitialisé');
+  resto.resetCamera();
+  showToast('↺ Restaurant réinitialisé');
 });
 
-btnNewBuilding.addEventListener('click', () => openCreateModal());
+btnNewZone.addEventListener('click', () => openCreateModal());
 btnCloseModal.addEventListener('click', closeCreateModal);
 btnCancelModal.addEventListener('click', closeCreateModal);
 createModal.addEventListener('click', (e) => {
@@ -764,21 +471,8 @@ createModal.addEventListener('click', (e) => {
 });
 
 btnCloseDrawer.addEventListener('click', closeDrawer);
-
-btnToggleBuildingInterior.addEventListener('click', () => {
-  if (!selectedId) return;
-  if (city.globalCutaway) {
-    city.setGlobalCutaway(false);
-    btnCutaway.classList.remove('active');
-  }
-  const opened = city.toggleBuildingInterior(selectedId);
-  const b = getBuilding(selectedId);
-  if (b) renderDrawer(b);
-  showToast(opened ? `🏠 Intérieur de "${b.name}" ouvert` : `🏢 Toit de "${b.name}" refermé`);
-});
-
-btnFocusBuilding.addEventListener('click', () => {
-  if (selectedId) city.focusBuilding(selectedId);
+btnFocusZone.addEventListener('click', () => {
+  if (selectedId) resto.focusZone(selectedId);
 });
 
 tabBtns.forEach((btn) => {
@@ -786,13 +480,12 @@ tabBtns.forEach((btn) => {
     tabBtns.forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     const target = btn.dataset.tab;
-    tabCrm.classList.toggle('hidden', target !== 'crm');
+    tabManage.classList.toggle('hidden', target !== 'manage');
     tabEdit.classList.toggle('hidden', target !== 'edit');
     resetDeleteArm();
   });
 });
 
-// Close modal on Escape
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!createModal.classList.contains('hidden')) closeCreateModal();

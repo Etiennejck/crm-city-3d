@@ -1,130 +1,243 @@
-const STORAGE_KEY = 'crm_city_3d_state_v1';
+const STORAGE_KEY = 'resto_3d_state_v1';
 
-export const CRM_TYPES = {
-  clients: {
-    label: 'Clients',
-    icon: '👥',
+export const ZONE_TYPES = {
+  salle: {
+    label: 'Salle de restaurant',
+    icon: '🍽️',
+    defaultColor: '#d97706',
+    unit: 'tables',
+    defaultArea: 'zone-salle',
+  },
+  bar: {
+    label: 'Bar & Comptoir',
+    icon: '🍸',
+    defaultColor: '#8b5cf6',
+    unit: 'références',
+    defaultArea: 'zone-bar',
+  },
+  cuisine: {
+    label: 'Cuisine (Chaud & Froid)',
+    icon: '🔥',
+    defaultColor: '#ef4444',
+    unit: 'postes',
+    defaultArea: 'zone-cuisine',
+  },
+  patisserie: {
+    label: 'Coin Pâtisserie',
+    icon: '🥐',
+    defaultColor: '#ec4899',
+    unit: 'desserts',
+    defaultArea: 'zone-patisserie',
+  },
+  plonge: {
+    label: 'La Plonge',
+    icon: '🫧',
+    defaultColor: '#06b6d4',
+    unit: 'contrôles',
+    defaultArea: 'zone-plonge',
+  },
+  chambre_froide: {
+    label: 'Chambre Froide',
+    icon: '❄️',
     defaultColor: '#3b82f6',
-    unit: 'clients',
+    unit: 'lots frais',
+    defaultArea: 'zone-chambre-froide',
   },
-  prospection: {
-    label: 'Prospection',
-    icon: '🎯',
-    defaultColor: '#f59e0b',
-    unit: 'prospects',
+  reserve: {
+    label: 'Réserve Boissons',
+    icon: '🍷',
+    defaultColor: '#7c3aed',
+    unit: 'stocks',
+    defaultArea: 'zone-reserve',
   },
-  email: {
-    label: 'Envoi de mail',
-    icon: '✉️',
+  terrasse: {
+    label: 'Terrasse Arrière',
+    icon: '🌿',
     defaultColor: '#10b981',
-    unit: 'campagnes',
+    unit: 'tables ext.',
+    defaultArea: 'zone-terrasse',
+  },
+  parking: {
+    label: 'Parking Clients',
+    icon: '🚗',
+    defaultColor: '#64748b',
+    unit: 'places',
+    defaultArea: 'zone-parking',
   },
   custom: {
-    label: 'Module modifiable',
+    label: 'Espace personnalisable',
     icon: '🧩',
-    defaultColor: '#8b5cf6',
+    defaultColor: '#f59e0b',
     unit: 'éléments',
+    defaultArea: 'zone-annexe-w',
   },
 };
 
-// 8 building plots around the central park and road avenues
-export const CITY_PLOTS = [
-  { id: 'plot-nw', label: 'Quartier Nord-Ouest', x: -13, z: -13 },
-  { id: 'plot-n', label: 'Avenue Nord', x: 0, z: -13 },
-  { id: 'plot-ne', label: 'Quartier Nord-Est', x: 13, z: -13 },
-  { id: 'plot-w', label: 'Boulevard Ouest', x: -13, z: 0 },
-  { id: 'plot-e', label: 'Boulevard Est', x: 13, z: 0 },
-  { id: 'plot-sw', label: 'Quartier Sud-Ouest', x: -13, z: 13 },
-  { id: 'plot-s', label: 'Avenue Sud', x: 0, z: 13 },
-  { id: 'plot-se', label: 'Quartier Sud-Est', x: 13, z: 13 },
+// Fixed architectural footprints for each zone of the restaurant & its grounds
+export const RESTAURANT_AREAS = [
+  { id: 'zone-salle', label: 'Salle principale (Avant-Gauche)', x: -3.5, z: 3.3, w: 17.5, d: 7.4, indoor: true },
+  { id: 'zone-bar', label: 'Espace Bar (Avant-Droite)', x: 8.9, z: 3.3, w: 6.8, d: 7.4, indoor: true },
+  { id: 'zone-cuisine', label: 'Cuisine — Fourneau & Plats froids', x: -8.0, z: -3.6, w: 8.6, d: 6.2, indoor: true },
+  { id: 'zone-patisserie', label: 'Coin Pâtisserie (Arrière-Centre)', x: -1.3, z: -3.6, w: 4.4, d: 6.2, indoor: true },
+  { id: 'zone-plonge', label: 'La Plonge (Arrière-Centre-Droit)', x: 3.3, z: -3.6, w: 4.4, d: 6.2, indoor: true },
+  { id: 'zone-chambre-froide', label: 'Chambre Froide (Arrière-Droit)', x: 7.3, z: -3.6, w: 3.4, d: 6.2, indoor: true },
+  { id: 'zone-reserve', label: 'Réserve Boissons (Angle Arrière-Droit)', x: 10.8, z: -3.6, w: 3.4, d: 6.2, indoor: true },
+  { id: 'zone-terrasse', label: 'Terrasse Arrière (Jardin)', x: 0, z: -12.4, w: 22.0, d: 7.8, indoor: false },
+  { id: 'zone-parking', label: 'Parking (Avant)', x: 0, z: 14.2, w: 24.0, d: 8.2, indoor: false },
+  // 2 optional annex plots for adding custom modules
+  { id: 'zone-annexe-w', label: 'Annexe Ouest (Modulaire)', x: -17.5, z: 0, w: 6.0, d: 8.0, indoor: false, optional: true },
+  { id: 'zone-annexe-e', label: 'Annexe Est (Modulaire)', x: 17.5, z: 0, w: 6.0, d: 8.0, indoor: false, optional: true },
 ];
 
-export function createDefaultBuildings() {
+export function createDefaultZones() {
   return [
     {
-      id: 'b-clients',
-      name: 'Tour Clients',
-      type: 'clients',
+      id: 'z-salle',
+      name: 'Salle de Restaurant',
+      type: 'salle',
+      customLabel: '',
+      color: '#d97706',
+      areaId: 'zone-salle',
+      description: 'Grande salle chaleureuse avec tables dressées, chaises, banquettes et décoration lumineuse.',
+      items: [
+        { id: 'i1', title: 'Table 1 — Famille Laurent', tag: '4 pers.', status: 'Occupée', note: 'Menu dégustation' },
+        { id: 'i2', title: 'Table 3 — Résa 20h00', tag: '2 pers.', status: 'Réservée', note: 'Près de la verrière' },
+        { id: 'i3', title: 'Table 5 — Groupe Entreprise', tag: '6 pers.', status: 'Confirmée', note: 'Apéritif au bar prévu' },
+      ],
+    },
+    {
+      id: 'z-bar',
+      name: 'Le Bar',
+      type: 'bar',
+      customLabel: '',
+      color: '#8b5cf6',
+      areaId: 'zone-bar',
+      description: 'Comptoir arrondi, tabourets hauts, tireuses, machine espresso et mur de spiritueux rétro-éclairé.',
+      items: [
+        { id: 'i4', title: 'Cocktails Signature', tag: 'Carte', status: 'Actif', note: 'Spritz, Mojito, Mocktails' },
+        { id: 'i5', title: 'Bières pression (2 becs)', tag: 'Tireuse', status: 'OK', note: 'Blonde artisanale & IPA' },
+        { id: 'i6', title: 'Machine Espresso 2 groupes', tag: 'Café', status: 'OK', note: 'Prête pour le service' },
+      ],
+    },
+    {
+      id: 'z-cuisine',
+      name: 'Cuisine — Chaud & Plats froids',
+      type: 'cuisine',
+      customLabel: '',
+      color: '#ef4444',
+      areaId: 'zone-cuisine',
+      description: 'Fourneau central avec hotte inox, grande table de travail / passe-plat et coin dédié aux plats froids.',
+      items: [
+        { id: 'i7', title: 'Fourneau central (6 feux)', tag: 'Chaud', status: 'En service', note: 'Cuissons & sauces' },
+        { id: 'i8', title: 'Table de travail & Passe-plat', tag: 'Dressage', status: 'Prêt', note: 'Lampes chauffantes actives' },
+        { id: 'i9', title: 'Coin Plats Froids (Garde-manger)', tag: 'Froid', status: '3°C', note: 'Entrées, tartares, salades' },
+      ],
+    },
+    {
+      id: 'z-patisserie',
+      name: 'Coin Pâtisserie',
+      type: 'patisserie',
+      customLabel: '',
+      color: '#ec4899',
+      areaId: 'zone-patisserie',
+      description: 'Plan de travail en marbre, batteur pro, four pâtissier vitré et grilles de dressage des desserts.',
+      items: [
+        { id: 'i10', title: 'Tarte citron meringuée', tag: '18 parts', status: 'Prêt', note: 'En vitrine froide' },
+        { id: 'i11', title: 'Paris-Brest noisette', tag: '14 parts', status: 'En cours', note: 'Pochage crème praliné' },
+      ],
+    },
+    {
+      id: 'z-plonge',
+      name: 'La Plonge',
+      type: 'plonge',
+      customLabel: '',
+      color: '#06b6d4',
+      areaId: 'zone-plonge',
+      description: 'Espace lavage avec double bac inox, douchette, lave-vaisselle à capot et rayonnages d’égouttage.',
+      items: [
+        { id: 'i12', title: 'Lave-vaisselle à capot', tag: '85°C', status: 'Actif', note: 'Cycle rapide 2 min' },
+        { id: 'i13', title: 'Double bac & Douchette', tag: 'Prélavage', status: 'OK', note: 'Zone propre / sale séparée' },
+      ],
+    },
+    {
+      id: 'z-chambre-froide',
+      name: 'Chambre Froide',
+      type: 'chambre_froide',
       customLabel: '',
       color: '#3b82f6',
-      floors: 3,
-      plotId: 'plot-nw',
-      description: 'Gestion des comptes clients, fidélisation et suivi des contrats actifs.',
+      areaId: 'zone-chambre-froide',
+      description: 'Enceinte isotherme à température contrôlée avec rayonnages inox pour produits frais et viandes.',
       items: [
-        { id: 'c1', name: 'Claire Moreau', company: 'Atelier Lumière', status: 'VIP', value: 24000 },
-        { id: 'c2', name: 'Julien Lefèvre', company: 'NovaTech SAS', status: 'Actif', value: 12500 },
-        { id: 'c3', name: 'Sophie Garnier', company: 'Maison Horizon', status: 'Actif', value: 8900 },
+        { id: 'i14', title: 'Produits frais & Légumes', tag: '3.2°C', status: 'Conforme', note: 'Livraison du matin' },
+        { id: 'i15', title: 'Viandes & Poissons', tag: '1.8°C', status: 'Conforme', note: 'Traçabilité HACCP à jour' },
       ],
     },
     {
-      id: 'b-prospection',
-      name: 'Centre Prospection',
-      type: 'prospection',
+      id: 'z-reserve',
+      name: 'Réserve Boissons',
+      type: 'reserve',
       customLabel: '',
-      color: '#f59e0b',
-      floors: 2,
-      plotId: 'plot-ne',
-      description: 'Pipeline commercial, qualification des leads et suivi des opportunités.',
+      color: '#7c3aed',
+      areaId: 'zone-reserve',
+      description: 'Stockage dédié aux fûts de bière, casiers de softs, eaux minérales et casiers à vins.',
       items: [
-        { id: 'p1', name: 'Marc Delacroix', company: 'Veloce Logistics', stage: 'Proposition', amount: 18000 },
-        { id: 'p2', name: 'Inès Benali', company: 'Kinetik Studio', stage: 'Qualifié', amount: 9500 },
-        { id: 'p3', name: 'Thomas Petit', company: 'GreenGrid', stage: 'Nouveau', amount: 14000 },
+        { id: 'i16', title: 'Fûts de bière (30L)', tag: '8 fûts', status: 'Stock OK', note: 'Raccordés au bar' },
+        { id: 'i17', title: 'Cave & Casiers vins', tag: '120 bout.', status: 'Stock OK', note: 'Rouges, blancs, rosés' },
+        { id: 'i18', title: 'Softs & Eaux minérales', tag: '14 caisses', status: 'À réassortir', note: 'Commande prévue lundi' },
       ],
     },
     {
-      id: 'b-email',
-      name: 'Hub E-mailing',
-      type: 'email',
+      id: 'z-terrasse',
+      name: 'Terrasse Arrière',
+      type: 'terrasse',
       customLabel: '',
       color: '#10b981',
-      floors: 2,
-      plotId: 'plot-sw',
-      description: 'Création, automatisation et envoi des campagnes e-mail et newsletters.',
+      areaId: 'zone-terrasse',
+      description: 'Terrasse en bois située à l’arrière du restaurant avec parasols, jardinières et guirlandes guinguette.',
       items: [
-        { id: 'e1', subject: 'Lancement offre Printemps', audience: 'Clients VIP (48)', status: 'Envoyé', openRate: '64%' },
-        { id: 'e2', subject: 'Relance prospects Q4', audience: 'Leads chauds (120)', status: 'Brouillon', openRate: '—' },
+        { id: 'i19', title: 'Tables extérieures (6 tables)', tag: '24 couverts', status: 'Ouverte', note: 'Parasols déployés' },
+        { id: 'i20', title: 'Éclairage Guinguette', tag: 'Ambiance', status: 'Auto soir', note: 'Allumage au crépuscule' },
       ],
     },
     {
-      id: 'b-custom',
-      name: 'Studio Modifiable',
-      type: 'custom',
-      customLabel: 'Support & Projets',
-      color: '#8b5cf6',
-      floors: 2,
-      plotId: 'plot-se',
-      description: 'Bâtiment 100% personnalisable : renommez-le, changez son thème et adaptez-le à vos besoins.',
+      id: 'z-parking',
+      name: 'Parking',
+      type: 'parking',
+      customLabel: '',
+      color: '#64748b',
+      areaId: 'zone-parking',
+      description: 'Parking privé devant l’entrée du restaurant avec places délimitées, accès PMR et allée piétonne.',
       items: [
-        { id: 'm1', title: 'Onboarding Atelier Lumière', tag: 'En cours', note: 'Formation équipe prévue jeudi' },
-        { id: 'm2', title: 'Facturation mensuelle', tag: 'À valider', note: 'Vérifier les renouvellements' },
+        { id: 'i21', title: 'Places clients standard', tag: '8 places', status: '4 libres', note: 'Accès direct entrée' },
+        { id: 'i22', title: 'Place PMR dédiée', tag: '1 place', status: 'Libre', note: 'Proche de la porte' },
       ],
     },
   ];
 }
 
-export function loadBuildings() {
+export function loadZones() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultBuildings();
+    if (!raw) return createDefaultZones();
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) return parsed;
   } catch (e) {
-    console.warn('Impossible de charger les données sauvegardées:', e);
+    console.warn('Impossible de charger les zones:', e);
   }
-  return createDefaultBuildings();
+  return createDefaultZones();
 }
 
-export function saveBuildings(buildings) {
+export function saveZones(zones) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(buildings));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(zones));
   } catch (e) {
     console.warn('Impossible de sauvegarder:', e);
   }
 }
 
-export function resetBuildings() {
-  const defaults = createDefaultBuildings();
-  saveBuildings(defaults);
+export function resetZones() {
+  const defaults = createDefaultZones();
+  saveZones(defaults);
   return defaults;
 }
 
@@ -132,10 +245,10 @@ export function generateId(prefix = 'id') {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function getTypeMeta(building) {
-  const base = CRM_TYPES[building.type] || CRM_TYPES.custom;
-  if (building.type === 'custom' && building.customLabel?.trim()) {
-    return { ...base, label: building.customLabel.trim() };
+export function getZoneMeta(zone) {
+  const base = ZONE_TYPES[zone.type] || ZONE_TYPES.custom;
+  if (zone.type === 'custom' && zone.customLabel?.trim()) {
+    return { ...base, label: zone.customLabel.trim() };
   }
   return base;
 }
