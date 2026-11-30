@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mon Restaurant 3D — Modèle Interactif</title>
+  <title>L'Atelier 3D — Smart Restaurant Twin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,72 +18,180 @@
   </script>
 </head>
 <body>
-  <!-- 3D Canvas Container -->
+  <!-- Fullscreen 3D Digital Twin Canvas -->
   <div id="canvas-container"></div>
 
-  <!-- Floating 3D Labels & Hover Tooltip Layer -->
+  <!-- Floating 3D Telemetry Cards & Hover Tooltip -->
   <div id="labels-layer"></div>
   <div id="plot-tooltip" class="plot-tooltip hidden">＋ Cliquer pour aménager cet espace</div>
 
-  <!-- Top Left: Brand & Global KPIs -->
-  <header class="hud-top-left glass">
-    <div class="brand">
-      <div class="brand-logo" style="background:linear-gradient(135deg,#d97706,#ea580c);">
-        🍽️
+  <!-- TOP NAVIGATION BAR -->
+  <header class="top-bar">
+    <div class="top-left">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+        </svg>
       </div>
-      <div>
-        <h1>L'Atelier <span class="badge-3d">3D</span></h1>
-        <p class="subtitle">Maquette interactive du restaurant</p>
+      <div class="brand-text">
+        <span class="brand-name">L'Atelier</span>
+        <span class="brand-sub">Smart Restaurant Platform</span>
       </div>
     </div>
-    <div class="kpi-divider"></div>
-    <div class="kpi-strip" id="kpi-strip"></div>
+
+    <nav class="top-nav-pills">
+      <button class="nav-pill active" id="nav-overview">Vue 3D</button>
+      <button class="nav-pill" id="nav-new-zone">＋ Nouvel espace</button>
+      <button class="nav-pill" id="nav-reset-cam">Panorama</button>
+      <button class="nav-pill" id="nav-alerts">
+        Alertes <span class="alert-count" id="alert-count">1</span>
+      </button>
+      <button class="nav-pill" id="nav-reset-data" title="Réinitialiser les données de démo">↺ Démo</button>
+    </nav>
+
+    <div class="top-right">
+      <div class="status-chip">
+        <span class="pulse-dot"></span>
+        <span>Service actif</span>
+      </div>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btn-mode-open">Intérieur</button>
+        <button class="mode-btn" id="btn-mode-roof">Toiture</button>
+      </div>
+      <div class="clock-block">
+        <strong id="live-time">14:30</strong>
+        <span id="live-date">Lun. 30 Nov</span>
+      </div>
+    </div>
   </header>
 
-  <!-- Top Right: World Controls -->
-  <div class="hud-top-right">
-    <div class="control-group glass">
-      <button id="btn-roof" class="btn-tool active" title="Ouvrir ou fermer la toiture du restaurant">
-        <span class="tool-icon" id="roof-icon">🏠</span>
-        <span class="tool-label" id="roof-label">Intérieur ouvert</span>
-      </button>
-      <button id="btn-time" class="btn-tool" title="Changer l'ambiance lumineuse">
-        <span class="tool-icon" id="time-icon">☀️</span>
-        <span class="tool-label" id="time-label">Jour</span>
-      </button>
-      <button id="btn-reset-cam" class="btn-tool" title="Revenir à la vue panoramique">
-        <span class="tool-icon">🎥</span>
-        <span class="tool-label">Vue globale</span>
-      </button>
-      <div class="tool-sep"></div>
-      <button id="btn-reset-data" class="btn-icon-only" title="Réinitialiser le restaurant par défaut">
-        ↺
-      </button>
+  <!-- LEFT TELEMETRY RAIL -->
+  <aside class="left-rail">
+    <div class="site-header">
+      <span class="site-kicker">SITE</span>
+      <h2>L'Atelier Bistro</h2>
+      <p id="site-sub">9 espaces actifs • Flux temps réel</p>
     </div>
-    <button id="btn-new-zone" class="btn-primary">
-      <span class="plus-ico">＋</span>
-      <span>Ajouter un espace</span>
-    </button>
-  </div>
 
-  <!-- Bottom Center Floating Dock: Quick Zone Navigation -->
-  <nav class="hud-bottom-dock">
-    <div class="dock-bar glass">
-      <div class="building-pills" id="zone-pills"></div>
+    <div class="metric-card">
+      <div class="metric-orb orb-mint">🍽️</div>
+      <div class="metric-info">
+        <span class="m-label">Couverts actifs</span>
+        <div class="m-val"><strong id="kpi-covers">42</strong><span>pers.</span></div>
+        <span class="m-delta up">▲ 14% vs midi</span>
+      </div>
     </div>
-    <div class="controls-hint">
-      <span>Glisser : pivoter</span>
-      <span class="dot-sep">•</span>
-      <span>Molette : zoomer</span>
-      <span class="dot-sep">•</span>
-      <span>Clic droit : déplacer</span>
-      <span class="dot-sep">•</span>
-      <span>Cliquer une zone pour l'explorer</span>
-    </div>
-  </nav>
 
-  <!-- Right Slide-over Drawer: Zone Details & Edit -->
-  <aside id="zone-drawer" class="drawer glass hidden" aria-hidden="true">
+    <div class="metric-card">
+      <div class="metric-orb orb-cyan">🔥</div>
+      <div class="metric-info">
+        <span class="m-label">Postes cuisine</span>
+        <div class="m-val"><strong id="kpi-kitchen">5/5</strong><span>actifs</span></div>
+        <span class="m-delta">Fourneau • Pâtisserie • Plonge</span>
+      </div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-orb orb-blue">❄️</div>
+      <div class="metric-info">
+        <span class="m-label">Chambre froide</span>
+        <div class="m-val"><strong>2.4</strong><span>°C</span></div>
+        <span class="m-delta up">● HACCP Conforme</span>
+      </div>
+    </div>
+
+    <div class="quick-cam-card" id="btn-quick-zones">
+      <div class="cam-top">
+        <span class="live-badge"><span class="live-dot"></span> LIVE</span>
+        <span class="temp-badge">☀️ 21°C</span>
+      </div>
+      <div class="cam-body">
+        <div class="cam-title">Navigation rapide</div>
+        <div class="mini-zone-list" id="mini-zone-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM 4-CARD BENTO ANALYTICS DOCK -->
+  <section class="bottom-dock">
+    <!-- Card 1: Signature Gradient Mint Featured Zone Card -->
+    <div class="bento-card featured-mint-card" id="featured-card">
+      <div class="fc-header">
+        <span class="fc-kicker" id="fc-kicker">ESPACE • 1/9</span>
+        <span class="fc-status-pill" id="fc-status">● En service</span>
+      </div>
+      <div class="fc-title" id="fc-title">Salle de Restaurant</div>
+      <div class="fc-hero">
+        <strong id="fc-count">3</strong>
+        <span id="fc-unit">fiches</span>
+      </div>
+      <div class="fc-footer">
+        <button class="fc-manage-btn" id="btn-open-selected-drawer">Gérer / Modifier</button>
+        <div class="fc-arrows">
+          <button class="fc-arrow" id="btn-prev-zone" title="Espace précédent">←</button>
+          <button class="fc-arrow" id="btn-next-zone" title="Espace suivant">→</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Service Activity Curve -->
+    <div class="bento-card chart-card">
+      <div class="card-head">
+        <span>Affluence vs Capacité <small>couverts</small></span>
+        <div class="chart-legend">
+          <span><i class="leg-dot mint"></i>Salle</span>
+          <span><i class="leg-dot amber"></i>Terrasse</span>
+        </div>
+      </div>
+      <div class="svg-chart-wrap">
+        <svg viewBox="0 0 320 74" preserveAspectRatio="none" class="spark-svg">
+          <defs>
+            <linearGradient id="mintFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          <path d="M0,62 Q40,56 75,32 T155,22 T235,44 T320,16 L320,74 L0,74 Z" fill="url(#mintFill)" />
+          <path d="M0,62 Q40,56 75,32 T155,22 T235,44 T320,16" fill="none" stroke="#2dd4bf" stroke-width="2.2" />
+          <path d="M0,66 Q45,62 85,48 T165,36 T245,50 T320,30" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 3" />
+          <circle cx="155" cy="22" r="3.5" fill="#2dd4bf" />
+        </svg>
+      </div>
+      <div class="card-foot-note">
+        <span>💡 Pic prévu à 20h00 — Terrasse arrière prête (24 couverts)</span>
+      </div>
+    </div>
+
+    <!-- Card 3: Segmented Split Bar -->
+    <div class="bento-card split-card">
+      <div class="card-head">
+        <span>Répartition des espaces</span>
+        <span class="chip-muted" id="split-total-chip">9 actifs</span>
+      </div>
+      <div class="split-hero">
+        <strong id="split-hero-num">9</strong>
+        <span>zones connectées</span>
+      </div>
+      <div class="segmented-bar" id="segmented-bar"></div>
+      <div class="split-legend">
+        <div><i class="leg-dot mint"></i><span>Accueil &amp; Bar</span><strong id="split-foh">2</strong></div>
+        <div><i class="leg-dot cyan"></i><span>Cuisine &amp; Labo</span><strong id="split-boh">5</strong></div>
+        <div><i class="leg-dot amber"></i><span>Extérieur</span><strong id="split-ext">2</strong></div>
+      </div>
+    </div>
+
+    <!-- Card 4: Live Events Feed -->
+    <div class="bento-card events-card">
+      <div class="card-head">
+        <span>Événements en direct</span>
+        <span class="chip-muted">Aujourd'hui</span>
+      </div>
+      <div class="events-list" id="events-list"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT SLIDE-OVER DRAWER: ZONE CRUD & MANAGEMENT -->
+  <aside id="zone-drawer" class="drawer hidden" aria-hidden="true">
     <div class="drawer-accent-bar" id="drawer-accent-bar"></div>
     <div class="drawer-header">
       <div class="drawer-title-wrap">
@@ -100,12 +208,12 @@
     <div class="drawer-quick-actions">
       <button id="btn-focus-zone" class="btn-action-pill">
         <span>🎯</span>
-        <span>Zoomer sur cet espace</span>
+        <span>Centrer la caméra 3D</span>
       </button>
     </div>
 
     <div class="drawer-tabs">
-      <button class="tab-btn active" data-tab="manage">Gestion &amp; Contenu</button>
+      <button class="tab-btn active" data-tab="manage">Gestion &amp; Fiches</button>
       <button class="tab-btn" data-tab="edit">Modifier l'espace</button>
     </div>
 
@@ -144,9 +252,9 @@
         </div>
 
         <div class="form-group">
-          <label>Couleur d'identification</label>
+          <label>Teinte lumineuse</label>
           <div class="swatch-row" id="edit-swatches"></div>
-          <input type="color" id="edit-color" value="#d97706" class="color-native-input" />
+          <input type="color" id="edit-color" value="#2dd4bf" class="color-native-input" />
         </div>
 
         <div class="form-group">
@@ -154,13 +262,13 @@
           <textarea id="edit-description" rows="2" maxlength="160"></textarea>
         </div>
 
-        <button type="submit" class="btn-primary full-width">Enregistrer les modifications</button>
+        <button type="submit" class="btn-primary full-width">Enregistrer</button>
       </form>
 
       <div class="danger-zone">
         <div class="danger-info">
           <h4>Retirer cet espace</h4>
-          <p>Libère cet emplacement sur le plan 3D.</p>
+          <p>Libère la plateforme correspondante sur le modèle 3D.</p>
         </div>
         <button id="btn-delete-zone" type="button" class="btn-danger full-width">
           🗑️ Supprimer cet espace
@@ -169,27 +277,27 @@
     </div>
   </aside>
 
-  <!-- Modal: Add New Zone -->
+  <!-- MODAL: ADD NEW ZONE -->
   <div id="create-modal" class="modal-backdrop hidden" aria-hidden="true">
-    <div class="modal glass">
+    <div class="modal">
       <div class="modal-header">
         <div>
           <h2>Ajouter un espace au restaurant</h2>
-          <p class="modal-sub">Aménagez un emplacement libre ou une annexe modulaire.</p>
+          <p class="modal-sub">Activez une plateforme libre sur la maquette 3D.</p>
         </div>
         <button id="btn-close-modal" class="btn-close">✕</button>
       </div>
       <form id="create-zone-form" class="form-stack">
         <div class="form-group">
           <label for="create-name">Nom de l'espace</label>
-          <input type="text" id="create-name" placeholder="Ex : Salon Privé, Click &amp; Collect, Cave..." required maxlength="45" />
+          <input type="text" id="create-name" placeholder="Ex : Salon Privé, Cave à vins, Click &amp; Collect..." required maxlength="45" />
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="create-type">Type d'espace</label>
+            <label for="create-type">Type</label>
             <select id="create-type">
-              <option value="custom" selected>🧩 Espace personnalisable</option>
+              <option value="custom" selected>🧩 Personnalisable</option>
               <option value="salle">🍽️ Salle</option>
               <option value="bar">🍸 Bar</option>
               <option value="cuisine">🔥 Cuisine</option>
@@ -202,20 +310,20 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="create-area">Emplacement</label>
+            <label for="create-area">Plateforme</label>
             <select id="create-area"></select>
           </div>
         </div>
 
         <div class="form-group" id="create-custom-label-group">
           <label for="create-custom-label">Libellé personnalisé</label>
-          <input type="text" id="create-custom-label" placeholder="Ex : Salon VIP, Bureau, Épicerie..." maxlength="30" />
+          <input type="text" id="create-custom-label" placeholder="Ex : Salon VIP, Épicerie..." maxlength="30" />
         </div>
 
         <div class="form-group">
-          <label>Couleur d'identification</label>
+          <label>Teinte lumineuse</label>
           <div class="swatch-row" id="create-swatches"></div>
-          <input type="color" id="create-color" value="#f59e0b" class="color-native-input" />
+          <input type="color" id="create-color" value="#2dd4bf" class="color-native-input" />
         </div>
 
         <div class="form-group">
@@ -225,13 +333,13 @@
 
         <div class="modal-footer">
           <button type="button" id="btn-cancel-modal" class="btn-secondary">Annuler</button>
-          <button type="submit" class="btn-primary">✨ Ajouter l'espace</button>
+          <button type="submit" class="btn-primary">＋ Ajouter l'espace</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast Container -->
+  <!-- TOASTS -->
   <div id="toast-container" class="toast-container"></div>
 
   <script type="module" src="app.js"></script>

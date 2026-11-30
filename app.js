@@ -10,38 +10,67 @@ import {
 import { Restaurant3D } from './restaurant3d.js';
 
 const SWATCHES = [
-  '#d97706', // Ambre chaleureux
-  '#ef4444', // Rouge cuisine
-  '#ec4899', // Rose pâtisserie
+  '#2dd4bf', // Mint Voltis
+  '#10b981', // Émeraude
+  '#38bdf8', // Cyan givré
+  '#f59e0b', // Ambre cuisson
   '#8b5cf6', // Violet bar
-  '#3b82f6', // Bleu froid
-  '#06b6d4', // Cyan plonge
-  '#10b981', // Vert terrasse
-  '#7c3aed', // Pourpre réserve
-  '#64748b', // Ardoise parking
+  '#ec4899', // Rose pâtisserie
+  '#ef4444', // Rouge alerte
+  '#94a3b8', // Argent
 ];
 
 let zones = loadZones();
 let selectedId = null;
+let featuredIndex = 0;
 let deleteArmed = false;
 let deleteArmTimer = null;
+
+const liveEvents = [
+  { time: '14:22', text: 'Chambre froide stable à 2.4°C (HACCP OK)', tone: 'mint' },
+  { time: '14:18', text: 'Table 3 installée — Menu dégustation', tone: 'mint' },
+  { time: '14:12', text: 'Réserve : réassort softs prévu lundi', tone: 'amber' },
+  { time: '14:05', text: 'Terrasse arrière ouverte — 24 couverts', tone: 'mint' },
+];
 
 // DOM Elements
 const canvasContainer = document.getElementById('canvas-container');
 const labelsLayer = document.getElementById('labels-layer');
 const plotTooltip = document.getElementById('plot-tooltip');
-const kpiStrip = document.getElementById('kpi-strip');
-const zonePills = document.getElementById('zone-pills');
 
-const btnRoof = document.getElementById('btn-roof');
-const roofIcon = document.getElementById('roof-icon');
-const roofLabel = document.getElementById('roof-label');
-const btnTime = document.getElementById('btn-time');
-const timeIcon = document.getElementById('time-icon');
-const timeLabel = document.getElementById('time-label');
-const btnResetCam = document.getElementById('btn-reset-cam');
-const btnResetData = document.getElementById('btn-reset-data');
-const btnNewZone = document.getElementById('btn-new-zone');
+const navOverview = document.getElementById('nav-overview');
+const navNewZone = document.getElementById('nav-new-zone');
+const navResetCam = document.getElementById('nav-reset-cam');
+const navAlerts = document.getElementById('nav-alerts');
+const navResetData = document.getElementById('nav-reset-data');
+
+const btnModeOpen = document.getElementById('btn-mode-open');
+const btnModeRoof = document.getElementById('btn-mode-roof');
+const liveTimeEl = document.getElementById('live-time');
+const liveDateEl = document.getElementById('live-date');
+
+const siteSub = document.getElementById('site-sub');
+const kpiCovers = document.getElementById('kpi-covers');
+const kpiKitchen = document.getElementById('kpi-kitchen');
+const miniZoneList = document.getElementById('mini-zone-list');
+
+// Bottom Dock Elements
+const fcKicker = document.getElementById('fc-kicker');
+const fcStatus = document.getElementById('fc-status');
+const fcTitle = document.getElementById('fc-title');
+const fcCount = document.getElementById('fc-count');
+const fcUnit = document.getElementById('fc-unit');
+const btnOpenSelectedDrawer = document.getElementById('btn-open-selected-drawer');
+const btnPrevZone = document.getElementById('btn-prev-zone');
+const btnNextZone = document.getElementById('btn-next-zone');
+
+const splitTotalChip = document.getElementById('split-total-chip');
+const splitHeroNum = document.getElementById('split-hero-num');
+const segmentedBar = document.getElementById('segmented-bar');
+const splitFoh = document.getElementById('split-foh');
+const splitBoh = document.getElementById('split-boh');
+const splitExt = document.getElementById('split-ext');
+const eventsList = document.getElementById('events-list');
 
 // Drawer Elements
 const drawer = document.getElementById('zone-drawer');
@@ -84,14 +113,14 @@ const createDescription = document.getElementById('create-description');
 
 const toastContainer = document.getElementById('toast-container');
 
-// Initialize 3D Restaurant
+// Initialize 3D Restaurant Digital Twin
 const resto = new Restaurant3D(canvasContainer, labelsLayer, {
-  onZoneClick: (id) => selectZone(id, true),
+  onZoneClick: (id) => selectZone(id, true, true),
   onEmptyAreaClick: (areaId) => openCreateModal(areaId),
   onEmptyAreaHover: (areaId, cx, cy) => {
     if (areaId) {
       const area = RESTAURANT_AREAS.find((a) => a.id === areaId);
-      plotTooltip.textContent = `＋ Aménager — ${area ? area.label : 'Espace libre'}`;
+      plotTooltip.textContent = `＋ Aménager — ${area ? area.label : 'Plateforme libre'}`;
       plotTooltip.style.left = `${cx}px`;
       plotTooltip.style.top = `${cy}px`;
       plotTooltip.classList.remove('hidden');
@@ -111,7 +140,16 @@ function showToast(message) {
     el.style.opacity = '0';
     el.style.transition = 'opacity 0.25s ease';
     setTimeout(() => el.remove(), 260);
-  }, 2600);
+  }, 2500);
+}
+
+function pushEvent(text, tone = 'mint') {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  liveEvents.unshift({ time: `${hh}:${mm}`, text, tone });
+  if (liveEvents.length > 8) liveEvents.pop();
+  renderEvents();
 }
 
 function escapeHtml(str) {
@@ -131,10 +169,16 @@ function getFreeAreas() {
   return RESTAURANT_AREAS.filter((a) => !used.has(a.id));
 }
 
-// =========================================================================
-// COLOR SWATCHES
-// =========================================================================
+// Live Clock
+function updateClock() {
+  const now = new Date();
+  liveTimeEl.textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  liveDateEl.textContent = now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+updateClock();
+setInterval(updateClock, 15000);
 
+// Color Swatches
 function initSwatches(container, colorInput) {
   container.innerHTML = '';
   for (const hex of SWATCHES) {
@@ -163,7 +207,7 @@ initSwatches(createSwatches, createColor);
 initSwatches(editSwatches, editColor);
 
 // =========================================================================
-// RENDER HUD & SYNC 3D
+// RENDER DASHBOARD & SYNC 3D
 // =========================================================================
 
 function refreshAll(rebuild3D = true) {
@@ -171,8 +215,10 @@ function refreshAll(rebuild3D = true) {
   if (rebuild3D) {
     resto.syncZones(zones);
   }
-  renderKpis();
-  renderZonePills();
+  renderLeftRail();
+  renderFeaturedCard();
+  renderSplitBar();
+  renderEvents();
   if (selectedId) {
     const z = getZone(selectedId);
     if (z) renderDrawer(z);
@@ -180,39 +226,104 @@ function refreshAll(rebuild3D = true) {
   }
 }
 
-function renderKpis() {
-  const indoorCount = zones.filter((z) => {
-    const a = RESTAURANT_AREAS.find((ar) => ar.id === z.areaId);
-    return a && a.indoor;
-  }).length;
-  const outdoorCount = zones.length - indoorCount;
+function renderLeftRail() {
+  siteSub.textContent = `${zones.length} espaces actifs • Flux temps réel`;
+
+  const kitchenTypes = new Set(['cuisine', 'patisserie', 'plonge', 'chambre_froide', 'reserve']);
+  const kitchenCount = zones.filter((z) => kitchenTypes.has(z.type)).length;
+  kpiKitchen.textContent = `${kitchenCount}/5`;
+
   const totalItems = zones.reduce((acc, z) => acc + z.items.length, 0);
+  kpiCovers.textContent = String(24 + totalItems);
 
-  kpiStrip.innerHTML = `
-    <div class="kpi-item"><strong>${zones.length}</strong><span>Espaces</span></div>
-    <div class="kpi-item"><strong>${indoorCount}</strong><span>Intérieur</span></div>
-    <div class="kpi-item"><strong>${outdoorCount}</strong><span>Extérieur</span></div>
-    <div class="kpi-item"><strong>${totalItems}</strong><span>Fiches</span></div>
-  `;
-}
-
-function renderZonePills() {
-  zonePills.innerHTML = '';
+  miniZoneList.innerHTML = '';
   for (const z of zones) {
     const meta = getZoneMeta(z);
     const btn = document.createElement('button');
-    btn.className = 'pill-btn' + (z.id === selectedId ? ' active' : '');
+    btn.className = 'mini-zone-btn' + (z.id === selectedId ? ' active' : '');
     btn.innerHTML = `
-      <span class="pill-dot" style="background:${z.color}"></span>
-      <span>${meta.icon} ${escapeHtml(z.name)}</span>
+      <span class="mini-zone-left">
+        <span class="mini-zone-dot" style="background:${z.color}"></span>
+        <span>${escapeHtml(z.name)}</span>
+      </span>
+      <span>${z.items.length}</span>
     `;
-    btn.addEventListener('click', () => selectZone(z.id, true));
-    zonePills.appendChild(btn);
+    btn.addEventListener('click', () => selectZone(z.id, true, true));
+    miniZoneList.appendChild(btn);
   }
 }
 
+function renderFeaturedCard() {
+  if (zones.length === 0) {
+    fcKicker.textContent = 'AUCUN ESPACE';
+    fcTitle.textContent = 'Cliquez sur ＋ Nouvel espace';
+    fcCount.textContent = '0';
+    fcUnit.textContent = '';
+    return;
+  }
+
+  let idx = featuredIndex % zones.length;
+  if (selectedId) {
+    const found = zones.findIndex((z) => z.id === selectedId);
+    if (found >= 0) {
+      idx = found;
+      featuredIndex = found;
+    }
+  }
+  const z = zones[idx];
+  const meta = getZoneMeta(z);
+
+  fcKicker.textContent = `ESPACE • ${idx + 1}/${zones.length}`;
+  fcStatus.textContent = `● ${meta.statusPill || 'Actif'}`;
+  fcTitle.textContent = `${meta.icon} ${z.name}`;
+  fcCount.textContent = String(z.items.length);
+  fcUnit.textContent = meta.unit;
+}
+
+function renderSplitBar() {
+  const foh = zones.filter((z) => z.type === 'salle' || z.type === 'bar').length;
+  const boh = zones.filter((z) => ['cuisine', 'patisserie', 'plonge', 'chambre_froide', 'reserve'].includes(z.type)).length;
+  const ext = zones.length - foh - boh;
+
+  splitTotalChip.textContent = `${zones.length} actifs`;
+  splitHeroNum.textContent = String(zones.length);
+  splitFoh.textContent = String(foh);
+  splitBoh.textContent = String(boh);
+  splitExt.textContent = String(ext);
+
+  const totalTicks = 20;
+  const total = Math.max(1, zones.length);
+  const fohTicks = Math.round((foh / total) * totalTicks);
+  const bohTicks = Math.round((boh / total) * totalTicks);
+  const extTicks = totalTicks - fohTicks - bohTicks;
+
+  segmentedBar.innerHTML = '';
+  for (let i = 0; i < totalTicks; i++) {
+    const tick = document.createElement('div');
+    tick.className = 'seg-tick';
+    if (i < fohTicks) tick.classList.add('mint');
+    else if (i < fohTicks + bohTicks) tick.classList.add('cyan');
+    else if (extTicks > 0) tick.classList.add('amber');
+    segmentedBar.appendChild(tick);
+  }
+}
+
+function renderEvents() {
+  eventsList.innerHTML = liveEvents
+    .slice(0, 4)
+    .map(
+      (ev) => `
+      <div class="event-row">
+        <span class="ev-time">${ev.time}</span>
+        <span class="ev-dot ${ev.tone === 'amber' ? 'amber' : ''}"></span>
+        <span class="ev-text">${escapeHtml(ev.text)}</span>
+      </div>`
+    )
+    .join('');
+}
+
 // =========================================================================
-// DRAWER & ZONE CONTENT CRUD
+// DRAWER & ZONE CRUD
 // =========================================================================
 
 function resetDeleteArm() {
@@ -222,7 +333,7 @@ function resetDeleteArm() {
   btnDeleteZone.textContent = '🗑️ Supprimer cet espace';
 }
 
-function selectZone(id, shouldFocus = false) {
+function selectZone(id, shouldFocus = false, openDrawer = true) {
   const z = getZone(id);
   if (!z) return;
   selectedId = id;
@@ -230,10 +341,13 @@ function selectZone(id, shouldFocus = false) {
   resto.setSelectedZone(id);
   if (shouldFocus) resto.focusZone(id);
 
-  drawer.classList.remove('hidden');
-  drawer.setAttribute('aria-hidden', 'false');
-  renderDrawer(z);
-  renderZonePills();
+  if (openDrawer) {
+    drawer.classList.remove('hidden');
+    drawer.setAttribute('aria-hidden', 'false');
+    renderDrawer(z);
+  }
+  renderLeftRail();
+  renderFeaturedCard();
 }
 
 function closeDrawer() {
@@ -242,7 +356,8 @@ function closeDrawer() {
   resto.setSelectedZone(null);
   drawer.classList.add('hidden');
   drawer.setAttribute('aria-hidden', 'true');
-  renderZonePills();
+  renderLeftRail();
+  renderFeaturedCard();
 }
 
 function renderDrawer(z) {
@@ -251,12 +366,10 @@ function renderDrawer(z) {
 
   drawerAccentBar.style.background = z.color;
   drawerTypeBadge.textContent = `${meta.icon} ${meta.label}`;
-  drawerTypeBadge.style.background = `${z.color}38`;
   drawerLocationChip.textContent = area && area.indoor ? 'Intérieur' : 'Extérieur';
   drawerTitle.textContent = z.name;
   drawerDesc.textContent = z.description || 'Aucune description renseignée.';
 
-  // Edit tab fields
   editName.value = z.name;
   editType.value = z.type;
   editCustomLabel.value = z.customLabel || '';
@@ -265,10 +378,9 @@ function renderDrawer(z) {
   syncSwatches(editSwatches, z.color);
   editDescription.value = z.description || '';
 
-  // Manage tab list
   const listHtml =
     z.items.length === 0
-      ? '<div class="empty-state">Aucun élément renseigné pour cet espace.</div>'
+      ? '<div class="empty-state">Aucune fiche dans cet espace.</div>'
       : z.items
           .map(
             (item) => `
@@ -290,12 +402,12 @@ function renderDrawer(z) {
 
   zoneContent.innerHTML = `
     <div class="crm-section-header">
-      <h3>Éléments &amp; Suivi (${z.items.length})</h3>
+      <h3>Fiches &amp; Suivi (${z.items.length})</h3>
     </div>
     <div class="crm-list">${listHtml}</div>
     <form id="zone-add-form" class="crm-add-box form-stack">
-      <h4>＋ Ajouter une fiche dans « ${escapeHtml(z.name)} »</h4>
-      <input type="text" name="title" placeholder="Titre (ex : Table 4, Contrôle T°, Stock vins...)" required />
+      <h4>＋ Ajouter dans « ${escapeHtml(z.name)} »</h4>
+      <input type="text" name="title" placeholder="Titre (ex : Table 4, Contrôle T°, Stock...)" required />
       <div class="form-row">
         <input type="text" name="tag" placeholder="Repère (ex : 4 pers., 2°C)" />
         <input type="text" name="status" placeholder="Statut (ex : OK, Prêt)" />
@@ -309,6 +421,7 @@ function renderDrawer(z) {
     btn.addEventListener('click', () => {
       z.items = z.items.filter((i) => i.id !== btn.dataset.itemId);
       refreshAll(true);
+      pushEvent(`Fiche retirée de ${z.name}`, 'amber');
       showToast('Fiche supprimée');
     });
   });
@@ -318,14 +431,16 @@ function renderDrawer(z) {
     addForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const fd = new FormData(addForm);
+      const title = fd.get('title').trim();
       z.items.unshift({
         id: generateId('i'),
-        title: fd.get('title').trim(),
+        title,
         tag: fd.get('tag').trim(),
         status: fd.get('status').trim() || 'Actif',
         note: fd.get('note').trim(),
       });
       refreshAll(true);
+      pushEvent(`${z.name} : "${title}" ajouté`, 'mint');
       showToast('Fiche ajoutée');
     });
   }
@@ -338,7 +453,7 @@ function renderDrawer(z) {
 function openCreateModal(preselectedAreaId = null) {
   const freeAreas = getFreeAreas();
   if (freeAreas.length === 0) {
-    showToast('Tous les emplacements sont utilisés. Supprimez un espace pour en ajouter un autre.');
+    showToast('Toutes les plateformes sont occupées. Supprimez un espace pour en libérer une.');
     return;
   }
 
@@ -391,8 +506,9 @@ createForm.addEventListener('submit', (e) => {
   zones.push(newZone);
   closeCreateModal();
   refreshAll(true);
-  selectZone(newZone.id, true);
-  showToast(`✨ Espace "${newZone.name}" ajouté !`);
+  selectZone(newZone.id, true, true);
+  pushEvent(`Nouvel espace "${newZone.name}" activé`, 'mint');
+  showToast(`✨ Espace "${newZone.name}" ajouté`);
 });
 
 editType.addEventListener('change', () => {
@@ -411,6 +527,7 @@ editForm.addEventListener('submit', (e) => {
   z.description = editDescription.value.trim();
 
   refreshAll(true);
+  pushEvent(`Espace "${z.name}" modifié`, 'mint');
   showToast(`✅ "${z.name}" mis à jour`);
 });
 
@@ -427,43 +544,77 @@ btnDeleteZone.addEventListener('click', () => {
   }
 
   resetDeleteArm();
+  const deletedName = z.name;
   zones = zones.filter((item) => item.id !== z.id);
   closeDrawer();
   refreshAll(true);
   resto.resetCamera();
-  showToast(`🗑️ "${z.name}" supprimé`);
+  pushEvent(`Espace "${deletedName}" supprimé`, 'amber');
+  showToast(`🗑️ "${deletedName}" supprimé`);
 });
 
 // =========================================================================
-// GLOBAL HUD EVENTS
+// TOP BAR & DOCK EVENTS
 // =========================================================================
 
-btnRoof.addEventListener('click', () => {
-  const next = !resto.roofOpen;
-  resto.setRoofOpen(next);
-  btnRoof.classList.toggle('active', next);
-  roofIcon.textContent = next ? '🏠' : '🏛️';
-  roofLabel.textContent = next ? 'Intérieur ouvert' : 'Toit fermé';
+navOverview.addEventListener('click', () => {
+  closeDrawer();
+  resto.resetCamera();
 });
 
-btnTime.addEventListener('click', () => {
-  const cfg = resto.cycleTimeMode();
-  timeIcon.textContent = cfg.icon;
-  timeLabel.textContent = cfg.name;
+navNewZone.addEventListener('click', () => openCreateModal());
+navResetCam.addEventListener('click', () => resto.resetCamera());
+
+navAlerts.addEventListener('click', () => {
+  const reserve = zones.find((z) => z.type === 'reserve');
+  if (reserve) {
+    selectZone(reserve.id, true, true);
+    showToast('⚠️ Alerte stock : réassort softs prévu lundi');
+  } else {
+    showToast('✅ Aucune alerte active');
+  }
 });
 
-btnResetCam.addEventListener('click', () => resto.resetCamera());
-
-btnResetData.addEventListener('click', () => {
-  if (!confirm('Réinitialiser le restaurant avec tous les espaces par défaut ?')) return;
+navResetData.addEventListener('click', () => {
+  if (!confirm('Réinitialiser la maquette 3D avec les 9 espaces par défaut ?')) return;
   zones = resetZones();
   closeDrawer();
   refreshAll(true);
   resto.resetCamera();
-  showToast('↺ Restaurant réinitialisé');
+  pushEvent('Maquette réinitialisée', 'mint');
+  showToast('↺ Données de démo restaurées');
 });
 
-btnNewZone.addEventListener('click', () => openCreateModal());
+btnModeOpen.addEventListener('click', () => {
+  resto.setRoofOpen(true);
+  btnModeOpen.classList.add('active');
+  btnModeRoof.classList.remove('active');
+});
+
+btnModeRoof.addEventListener('click', () => {
+  resto.setRoofOpen(false);
+  btnModeRoof.classList.add('active');
+  btnModeOpen.classList.remove('active');
+});
+
+btnOpenSelectedDrawer.addEventListener('click', () => {
+  if (zones.length === 0) return;
+  const target = selectedId ? getZone(selectedId) : zones[featuredIndex % zones.length];
+  if (target) selectZone(target.id, true, true);
+});
+
+btnPrevZone.addEventListener('click', () => {
+  if (zones.length === 0) return;
+  featuredIndex = (featuredIndex - 1 + zones.length) % zones.length;
+  selectZone(zones[featuredIndex].id, true, false);
+});
+
+btnNextZone.addEventListener('click', () => {
+  if (zones.length === 0) return;
+  featuredIndex = (featuredIndex + 1) % zones.length;
+  selectZone(zones[featuredIndex].id, true, false);
+});
+
 btnCloseModal.addEventListener('click', closeCreateModal);
 btnCancelModal.addEventListener('click', closeCreateModal);
 createModal.addEventListener('click', (e) => {
